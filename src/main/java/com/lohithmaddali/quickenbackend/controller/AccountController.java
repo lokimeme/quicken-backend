@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.lohithmaddali.quickenbackend.model.Account;
 import com.lohithmaddali.quickenbackend.model.AccountSummary;
+import com.lohithmaddali.quickenbackend.model.DailySummary;
 import com.lohithmaddali.quickenbackend.service.AccountService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -32,11 +33,23 @@ public class AccountController {
 	public AccountSummary getSummary(@PathVariable long accountId,
 			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+		validateRange(from, to);
+		return accountService.getSummary(accountId, from, to)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+	}
+
+	@GetMapping("/api/accounts/{accountId}/daily-summary")
+	public List<DailySummary> getDailySummary(@PathVariable long accountId,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+		validateRange(from, to);
+		return accountService.getDailySummary(accountId, from, to)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+	}
+
+	private void validateRange(LocalDate from, LocalDate to) {
 		if (from.isAfter(to)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from must be on or before to");
 		}
-
-		return accountService.getSummary(accountId, from, to)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 	}
 }

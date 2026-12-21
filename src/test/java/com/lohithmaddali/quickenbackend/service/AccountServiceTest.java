@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.lohithmaddali.quickenbackend.model.AccountSummary;
+import com.lohithmaddali.quickenbackend.model.DailySummary;
+import com.lohithmaddali.quickenbackend.model.Transaction;
 import com.lohithmaddali.quickenbackend.repository.AccountRepository;
 import org.junit.jupiter.api.Test;
 
@@ -65,10 +67,40 @@ class AccountServiceTest {
 		assertThat(service.getSummary(999L, FROM, TO)).isEmpty();
 	}
 
-	private AccountSummary summarize(String... amounts) {
-		List<BigDecimal> values = Arrays.stream(amounts).map(BigDecimal::new).toList();
+	@Test
+	void groupsTransactionsByDateAndSkipsInactiveDays() {
+		LocalDate third = FROM.plusDays(2);
 		when(repository.existsById(1L)).thenReturn(true);
-		when(repository.findAmounts(1L, FROM, TO)).thenReturn(values);
+		when(repository.findTransactions(1L, FROM, TO)).thenReturn(List.of(
+				new Transaction(third, new BigDecimal("-3.25")),
+				new Transaction(FROM, new BigDecimal("10.00")),
+				new Transaction(FROM, new BigDecimal("-1.75"))));
+
+		List<DailySummary> days = service.getDailySummary(1L, FROM, TO).orElseThrow();
+
+		assertThat(days).extracting(DailySummary::date).containsExactly(FROM, third);
+		assertThat(days.getFirst().totalIncome()).isEqualByComparingTo("10.00");
+		assertThat(days.getFirst().totalExpenses()).isEqualByComparingTo("1.75");
+		assertThat(days.getFirst().net()).isEqualByComparingTo("8.25");
+		assertThat(days.getFirst().transactionCount()).isEqualTo(2);
+		assertThat(days.getLast().net()).isEqualByComparingTo("-3.25");
+		assertThat(days.getLast().transactionCount()).isEqualTo(1);
+	}
+
+	@Test
+	void returnsAnEmptyListForAQuietRange() {
+		when(repository.existsById(1L)).thenReturn(true);
+		when(repository.findTransactions(1L, FROM, TO)).thenReturn(List.of());
+
+		assertThat(service.getDailySummary(1L, FROM, TO).orElseThrow()).isEmpty();
+	}
+
+	private AccountSummary summarize(String... amounts) {
+		List<Transaction> transactions = Arrays.stream(amounts)
+				.map(amount -> new Transaction(FROM, new BigDecimal(amount)))
+				.toList();
+		when(repository.existsById(1L)).thenReturn(true);
+		when(repository.findTransactions(1L, FROM, TO)).thenReturn(transactions);
 
 		return service.getSummary(1L, FROM, TO).orElseThrow();
 	}

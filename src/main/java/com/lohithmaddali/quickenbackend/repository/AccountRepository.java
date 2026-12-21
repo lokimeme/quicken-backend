@@ -1,10 +1,10 @@
 package com.lohithmaddali.quickenbackend.repository;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
 import com.lohithmaddali.quickenbackend.model.Account;
+import com.lohithmaddali.quickenbackend.model.Transaction;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -30,16 +30,16 @@ public class AccountRepository {
 				.single();
 	}
 
-	public List<BigDecimal> findAmounts(long accountId, LocalDate from, LocalDate to) {
+	public List<Transaction> findTransactions(long accountId, LocalDate from, LocalDate to) {
 		return jdbcClient.sql("""
-				SELECT amount
+				SELECT date, amount
 				FROM transactions
 				WHERE account_id = :accountId AND date BETWEEN :from AND :to
 				""")
 				.param("accountId", accountId)
 				.param("from", from)
 				.param("to", to)
-				.query(BigDecimal.class)
+				.query(Transaction.class)
 				.list();
 	}
 }
