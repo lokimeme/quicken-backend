@@ -1,0 +1,255 @@
+{
+  "info": {
+    "name": "Quicken Accounts API",
+    "description": "Start the app with ./gradlew bootRun and run this collection against the supplied H2 data. Change baseUrl if the server uses a different port. Daily summaries list active dates in ascending order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Accounts and summaries",
+      "item": [
+        {
+          "name": "List accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All three sample accounts appear in ID order', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(account => account.id)).to.eql([1, 2, 3]);",
+                  "    pm.expect(body[0].name).to.equal('Personal Finances 2024');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "January personal finances",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/1/summary?from=2024-01-01&to=2024-01-31"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Eight transactions give a net of 1798.25', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.include({",
+                  "        accountId: 1, from: '2024-01-01', to: '2024-01-31',",
+                  "        totalIncome: 3900, totalExpenses: 2101.75, net: 1798.25, transactionCount: 8",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daily activity from January 10 to 15",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/1/daily-summary?from=2024-01-10&to=2024-01-15"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Both boundaries are included and quiet days are omitted', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.eql([",
+                  "        { date: '2024-01-10', totalIncome: 0, totalExpenses: 95.30, net: -95.30, transactionCount: 1 },",
+                  "        { date: '2024-01-15', totalIncome: 400, totalExpenses: 0, net: 400, transactionCount: 1 }",
+                  "    ]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One day of business expenses",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/2/summary?from=2024-01-07&to=2024-01-07"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Expenses are positive and net is negative', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.include({accountId: 2, totalIncome: 0, totalExpenses: 350.75, net: -350.75, transactionCount: 1});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student account with no activity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/3/summary?from=2024-03-01&to=2024-03-31"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('An empty range has zero totals', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.include({accountId: 3, totalIncome: 0, totalExpenses: 0, net: 0, transactionCount: 0});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daily summary with no activity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/3/daily-summary?from=2024-03-01&to=2024-03-31"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('An empty range has no active days', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Error responses",
+      "item": [
+        {
+          "name": "Unknown account",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/999/summary?from=2024-01-01&to=2024-01-31"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Unknown accounts return a problem response', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.include({status: 404, detail: 'Account not found'});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reversed date range",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/1/daily-summary?from=2024-01-15&to=2024-01-10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('The start date must come first', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.include({status: 400, detail: 'from must be on or before to'});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing end date",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/1/summary?from=2024-01-01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('The response identifies the missing parameter', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal(400);",
+                  "    pm.expect(body.detail).to.include(\"'to'\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid calendar date",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/accounts/1/daily-summary?from=2024-02-30&to=2024-03-01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('The response identifies the invalid date', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal(400);",
+                  "    pm.expect(body.detail).to.include('2024-02-30');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
