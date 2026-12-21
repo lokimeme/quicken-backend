@@ -41,4 +41,16 @@ class QuickenBackendApplicationTests {
 				.andExpect(jsonPath("$[0].description").value("Personal income and household expenses"));
 	}
 
+	@Test
+	void includesTransactionsOnBothBoundaryDates(@Autowired MockMvc mockMvc) throws Exception {
+		mockMvc.perform(get("/api/accounts/1/summary")
+				.param("from", "2024-01-10")
+				.param("to", "2024-01-15"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.transactionCount").value(2))
+				.andExpect(jsonPath("$.totalIncome").value(400.00))
+				.andExpect(jsonPath("$.totalExpenses").value(95.30))
+				.andExpect(jsonPath("$.net").value(304.70));
+	}
+
 }
